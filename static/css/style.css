@@ -1,0 +1,24 @@
+body {
+    background: #0f172a;
+    color: white;
+    font-family: Arial;
+    text-align: center;
+}
+
+h1 {
+    margin-top: 20px;
+}
+
+button {
+    background: #22c55e;
+    border: none;
+    padding: 10px;
+    margin: 10px;
+    cursor: pointer;
+    color: white;
+}
+
+input {
+    padding: 8px;
+    margin: 10px;
+}

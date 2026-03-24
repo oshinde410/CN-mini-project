@@ -1,0 +1,24 @@
+{
+    "ae515274551c42be84f076e65356c2f7e57741bc5a19accae572b3fe69a05f96": {
+        "filename": "resolver.py",
+        "chunks": [
+            {
+                "chunk": "chunk_0",
+                "node": "nodes/node2/"
+            }
+        ],
+        "owner": "user1",
+        "shared": []
+    },
+    "73d7fc2277dd7d1c28da4b9df46de7c0845e4626f13bb06cd12778ea99a780a4": {
+        "filename": "client.py",
+        "chunks": [
+            {
+                "chunk": "chunk_0",
+                "node": "nodes/node3/"
+            }
+        ],
+        "owner": "user1",
+        "shared": []
+    }
+}
