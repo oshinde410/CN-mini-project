@@ -2,10 +2,10 @@ from flask import Flask, request, jsonify, send_file, render_template
 import os
 from utils.hash import generate_hash
 from utils.file_split import split_file
-from utils.file_merge import merge_chunks
 from utils.metadata import load_metadata, save_metadata
 import random
 import shutil
+import threading   # added
 
 app = Flask(__name__)
 
@@ -13,18 +13,51 @@ UPLOAD_FOLDER = "uploads"
 CACHE_FOLDER = "cache"
 NODES = ["nodes/node1/", "nodes/node2/", "nodes/node3/"]
 
-# Ensure folders exist
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(CACHE_FOLDER, exist_ok=True)
 for node in NODES:
     os.makedirs(node, exist_ok=True)
 
-# ================= HOME =================
+#NEW: SMART NODE SELECTION
+def get_best_node():
+    min_files = float('inf')
+    best_node = None
+
+    for node in NODES:
+        count = len(os.listdir(node))
+        if count < min_files:
+            min_files = count
+            best_node = node
+
+    return best_node
+
+#NEW: PARALLEL MERGE 
+def read_chunk(path, results, index):
+    with open(path, "rb") as f:
+        results[index] = f.read()
+
+def parallel_merge(chunk_paths, output_file):
+    threads = []
+    results = [None] * len(chunk_paths)
+
+    for i, path in enumerate(chunk_paths):
+        t = threading.Thread(target=read_chunk, args=(path, results, i))
+        threads.append(t)
+        t.start()
+
+    for t in threads:
+        t.join()
+
+    with open(output_file, "wb") as out:
+        for data in results:
+            out.write(data)
+
+#HOME
 @app.route("/")
 def home():
     return render_template("index.html")
 
-# ================= UPLOAD =================
+#UPLOAD
 @app.route("/upload", methods=["POST"])
 def upload():
     file = request.files["file"]
@@ -36,7 +69,7 @@ def upload():
 
     locations = []
     for chunk in chunks:
-        node = random.choice(NODES)
+        node = get_best_node()   # replaced random selection
         shutil.move(chunk, node + chunk)
         locations.append({"chunk": chunk, "node": node})
 
@@ -51,7 +84,7 @@ def upload():
 
     return jsonify({"message": "Uploaded", "hash": file_hash})
 
-# ================= DOWNLOAD =================
+#DOWNLOAD
 @app.route("/download/<file_hash>")
 def download(file_hash):
     data = load_metadata()
@@ -70,10 +103,12 @@ def download(file_hash):
     for c in file_info["chunks"]:
         paths.append(c["node"] + c["chunk"])
 
-    merge_chunks(paths, output)
+    # replaced normal merge with parallel merge
+    parallel_merge(paths, output)
+
     return send_file(output, as_attachment=True)
 
-# ================= SEARCH =================
+#SEARCH
 @app.route("/search")
 def search():
     query = request.args.get("q")
@@ -86,7 +121,7 @@ def search():
 
     return jsonify(results)
 
-# ================= SHARE =================
+#SHARE
 @app.route("/share", methods=["POST"])
 def share():
     file_hash = request.json["hash"]
